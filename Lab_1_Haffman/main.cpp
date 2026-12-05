@@ -8,8 +8,6 @@
 using namespace std;
 
 void encode(char* file);
-void decode();
-void BuildTableCode(Node *root);
 
 struct Node {
 	char symbol;
@@ -21,7 +19,7 @@ struct Node {
 		left = nullptr;
 		right = nullptr;
 		rate = 0;
-		symbol = -1;
+		symbol;
 	}
 
 	//Конструктор необходимый для построения узла из двух предшественников.
@@ -29,7 +27,7 @@ struct Node {
 		left = Left;
 		right = Right;
 		rate = Left->rate + Right->rate;
-		symbol = -1;
+		symbol;
 	}
 };
 
@@ -38,6 +36,30 @@ struct Node_Compare {
 		return l->rate < r->rate;
 	}
 };
+
+vector<bool> code; //Создаём массив нулей и единиц для хранения кода символа
+map<unsigned char, vector<bool> > coding_table; //Создаём ассоциативный массив: символу в соответствии ставится код
+
+void BuildTableCode(Node* root) {
+	//Итеративно осуществляем обход дерева, до тех пор пока не найдём узел, у которого поля left и right пустые,
+	//значит мы нашли узел с символом, и ему в соответствие ставим код, который накопился. После этого из массива 0 и 1
+	//выбрасываем последний символ и пытаемся продолжить поиск элементов с более длинным кодом.
+	if (root->left != NULL)
+	{
+		code.push_back(0);
+		BuildTableCode(root->left);
+		code.pop_back();
+	}
+
+	if (root->right != NULL)
+	{
+		code.push_back(1);
+		BuildTableCode(root->right);
+		code.pop_back();
+	}
+
+	if (root->left == NULL && root->right == NULL) coding_table[unsigned(root->symbol)] = code;
+}
 
 int main() {
 	char file[] = "C:\\Users\\kolya\\Desktop\\test.txt";
@@ -60,7 +82,7 @@ void encode(char* file) {
 	map <unsigned char, int> Tab;
 	char symb;
 	while (in.get(symb)) {
-		Tab[symb]++;
+		Tab[unsigned char(symb)]++;
 	}
 	in.close();
 	
@@ -97,27 +119,22 @@ void encode(char* file) {
 	}
 
 	Node* root = nodes.front(); //Построили дерево с корнем root. Движение влево - 0, в право - 1.
-	BuildTableCode(root);
+	BuildTableCode(root); //Строим соответствия букв и двоичному набору символов
+
+	fstream out;
+	out.open("C:\\Users\\kolya\\Desktop\\out.txt");
+	in.open(file);
+	while (in.get(symb)) {
+		vector<bool> vec = coding_table[symb];
+		for (int i = 0; i < vec.size(); i++) {
+			out << vec[i];
+		}
+		cout << " ";
+	}
+	in.close();
+	out.close();
 }
 
-void BuildTableCode(Node* root) {
-	vector<bool> code; //Создаём массив нулей и единиц для хранения кода символа
-	map<unsigned char, vector<bool> > coding_table; //Создаём ассоциативный массив: символу в соответствии ставится код
-
-	//Итеративно осуществляем обход дерева, до тех пор пока не найдём узел, у которого поля left и right пустые,
-	//значит мы нашли узел с символом, и ему в соответствие ставим код, который накопился. После этого из массива 0 и 1
-	//выбрасываем последний символ и пытаемся продолжить поиск элементов с более длинным кодом.
-	while (root->left != NULL) {
-		code.push_back(0);
-		BuildTableCode(root->left);
-	}
-	while (root->right != NULL) {
-		code.push_back(1);
-		BuildTableCode(root->right);
-	}
-	if (root->symbol) coding_table[root->symbol] = code;
-	code.pop_back();
-}
 
 void decode() {
 
