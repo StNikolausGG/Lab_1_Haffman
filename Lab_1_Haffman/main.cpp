@@ -120,19 +120,31 @@ void encode(char* file) {
 
 	Node* root = nodes.front(); //Построили дерево с корнем root. Движение влево - 0, в право - 1.
 	BuildTableCode(root); //Строим соответствия букв и двоичному набору символов
-
+	
 	fstream out;
+	in.open("C:\\Users\\kolya\\Desktop\\test.txt");
 	out.open("C:\\Users\\kolya\\Desktop\\out.txt");
-	in.open(file);
-	while (in.get(symb)) {
-		vector<bool> vec = coding_table[symb];
-		for (int i = 0; i < vec.size(); i++) {
-			out << vec[i];
+	if (out.is_open()) {
+		int cnt_byte = 0;
+		char buffer = 0;
+		while (!in.eof()) {
+			char c;
+			in >> c;
+			vector<bool> vec = coding_table[unsigned char(c)];
+			for (int i = 0; i < vec.size(); i++) {
+				buffer = buffer | vec[i] << (7 - cnt_byte);
+				cnt_byte++;
+				if (cnt_byte == 8) {
+					cnt_byte = 0;
+					out << buffer;
+					buffer = 0;
+				}
+			}
 		}
-		cout << " ";
 	}
-	in.close();
 	out.close();
+	in.close();
+	cout << "success!";
 }
 
 
