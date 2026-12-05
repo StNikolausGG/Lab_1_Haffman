@@ -63,6 +63,11 @@ void encode(char* file) {
 		Tab[symb]++;
 	}
 	in.close();
+	
+	if (Tab.empty()) {
+		cout << "An empty files is provided, try another file...";
+		return;
+	}
 
 	//Создаём листья дерева, в которых будут содержаться символ и его частота.
 
