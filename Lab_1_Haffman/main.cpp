@@ -3,11 +3,13 @@
 #include <string>
 #include <map>
 #include <list>
+#include <vector>
 
 using namespace std;
 
 void encode(char* file);
 void decode();
+void BuildTableCode(Node *root);
 
 struct Node {
 	char symbol;
@@ -89,7 +91,27 @@ void encode(char* file) {
 		nodes.push_back(Next); //Добавляем в конец списка.
 	}
 
-	Node* root = nodes.front();
+	Node* root = nodes.front(); //Построили дерево с корнем root. Движение влево - 0, в право - 1.
+	BuildTableCode(root);
+}
+
+void BuildTableCode(Node* root) {
+	vector<bool> code; //Создаём массив нулей и единиц для хранения кода символа
+	map<unsigned char, vector<bool> > coding_table; //Создаём ассоциативный массив: символу в соответствии ставится код
+
+	//Итеративно осуществляем обход дерева, до тех пор пока не найдём узел, у которого поля left и right пустые,
+	//значит мы нашли узел с символом, и ему в соответствие ставим код, который накопился. После этого из массива 0 и 1
+	//выбрасываем последний символ и пытаемся продолжить поиск элементов с более длинным кодом.
+	while (root->left != NULL) {
+		code.push_back(0);
+		BuildTableCode(root->left);
+	}
+	while (root->right != NULL) {
+		code.push_back(1);
+		BuildTableCode(root->right);
+	}
+	if (root->symbol) coding_table[root->symbol] = code;
+	code.pop_back();
 }
 
 void decode() {
