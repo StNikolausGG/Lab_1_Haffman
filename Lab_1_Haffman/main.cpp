@@ -45,124 +45,150 @@ Node* BuildTree(map <char, int> Tab);
 
 int main() {
 	char file_in[] = "C:\\Users\\kolya\\Desktop\\test.txt";
+	//char file_in[] = "C:\\Users\\kolya\\Desktop\\war_and_peace.txt";
 	char file_out[] = "C:\\Users\\kolya\\Desktop\\out.bin";
 	char file_res[] = "C:\\Users\\kolya\\Desktop\\result.txt";
 	encode(file_in, file_out);
-	//decode(file_out, file_res);
+	decode(file_out, file_res);
 }
 
 void encode(char* Infile, char* OutFile) {
-	//Читаем файл
-	fstream in;
-	in.open(Infile);
-	if (!in.is_open())
-	{
+	ifstream in(Infile, ios::binary);
+	//Пытаемся открыть файл
+	if (!in.is_open()) {
 		cout << "Something went wrong...";
 		return;
 	}
 
-	//Первый проход: считаем кол-во каждых втречающихся в тексте символов и заносим в ассоциативный массив
-	//по принципу символ:значение.
-
+	//Заводим ассоциативную таблицу, где каждому символу соответствует частота его
+	//встречаемости в тексте
 	map <char, int> Tab;
 	char symb;
 	while (in.get(symb)) {
-		Tab[char(symb)]++;
+		Tab[symb]++;
 	}
 	in.close();
-	
+
 	if (Tab.empty()) {
 		cout << "An empty files is provided, try another file...";
 		return;
 	}
 
-	Node* root = BuildTree(Tab); //Строим бинарное дерево для определения кодов
-	BuildTableCode(root); //Строим соответствия букв и двоичному набору символов
+	//Строим дерево
+	Node* root = BuildTree(Tab);
+	//На всякий случай очистим вектор code и coding_table
+	code.clear();
+	coding_table.clear();
+	//Строим таблицу кодов, где каждому символу соответствует бинарный код
+	BuildTableCode(root);
 
-	//Записываем результат в output файл
-	fstream out;
-	in.open(Infile);
-	out.open(OutFile);
+	//Открываем файлы в бинарном режиме
+	ofstream out(OutFile, ios::binary);
+	in.open(Infile, ios::binary);
+
 	if (in.is_open() && out.is_open()) {
-		map<char, int>::iterator i;
-		for (i = Tab.begin(); i != Tab.end(); i++) {
-			out.put(i->first);
-			out.put(i->second);
-			out.put(' ');
+		//Сначала запишем таблицу символов и их частот в строку
+		//Сначала идёт размер таблицы
+		int dict_size = Tab.size();
+		out.write(reinterpret_cast<char*>(&dict_size), sizeof(int));
+		//Затем проходимся итератором по таблице и выписываем в строку символы с частотой 
+		for (map<char, int>::iterator i = Tab.begin(); i != Tab.end(); i++) {
+			char sym = i->first;
+			int freq = i->second;
+			out.write(&sym, sizeof(char));
+			out.write(reinterpret_cast<char*>(&freq), sizeof(int));
 		}
-		out.put('\n');
 
+		//Теперь проходим по тексту и кодируем посимвольно
 		char c;
-		char buffer = 0;
+		unsigned char buffer = 0;
 		int cnt_bit = 0;
+
 		while (in.get(c)) {
-			vector<bool> vec = coding_table[c];
+			vector<bool> vec = coding_table[(unsigned char)c];
 			for (int i = 0; i < vec.size(); i++) {
-				buffer = buffer | vec[i] << (7 - cnt_bit);
+				buffer = buffer | (vec[i] << (7 - cnt_bit));
 				cnt_bit++;
 				if (cnt_bit == 8) {
-					out << buffer;
+					out.put(buffer);
 					buffer = 0;
 					cnt_bit = 0;
 				}
 			}
 		}
-		if (cnt_bit) {
-			out << buffer;
+		//Записываем хвост, если он не пуст, но меньше, чем байт
+		if (cnt_bit > 0) {
+			out.put(buffer);
 		}
-		out.put(cnt_bit);
+		//Также в конце записываем длину хвоста
+		unsigned char last_bits = (cnt_bit == 0) ? 8 : cnt_bit;
+		out.put(last_bits);
 	}
-
-	//Освобождаем память
-	delete[] root;
 	in.close();
 	out.close();
-
-	cout << "success!" << endl;
+	//На этом наш out.bin файл готов
 }
 
 void decode(char* Infile, char* Outfile) {
-	fstream in;
-	fstream out;
-	in.open(Infile);
-	out.open(Outfile);
+	//Читаем файл
+	ifstream in(Infile, ios::binary);
+	ofstream out(Outfile, ios::binary);
 	if (in.is_open() && out.is_open()) {
-		char c;
-		in.get(c);
-		map <char, int> Tab;
-		while (c != '\n') {
-			char temp = c;
-			in.get(c);
-			int rate = c - '0';
-			Tab[c] = rate;
-			in.get(c);
+		//Определяем размер таблицы
+		int dict_size = 0;
+		in.read(reinterpret_cast<char*>(&dict_size), sizeof(int));
+		//Заполняем таблицу
+		map<char, int> Tab;
+		for (int i = 0; i < dict_size; i++) {
+			char sym;
+			int freq;
+			in.read(&sym, sizeof(char));
+			in.read(reinterpret_cast<char*>(&freq), sizeof(int));
+			Tab[sym] = freq;
 		}
-		map <char, int>::iterator i;
-		for (i = Tab.begin(); i != Tab.end(); i++) {
-			cout << i->first << " " << i->second << endl;
-		}
-
+		//Строим дерево
 		Node* root = BuildTree(Tab);
-		Node* ptr = root;
-		int bits = 0;
+		//Устанавливаем указатель на корень, чтобы в последствии ходить по дереву
+		Node* ptr;
 
-		in.get(c);
-		while (!in.eof()) {
-			bool current = c & (1 << (7 - bits));
-			if (current) {
-				ptr = ptr->right;
+		//Встаём на последний байт, считываем его и понимаем размер хвоста
+		in.seekg(-1, ios::end);
+		unsigned char last_bits;
+		in.get((char&)last_bits);
+
+		//Встаём на первый байт и считаем размер без хвоста
+		in.seekg(0, ios::end);
+		int file_size = in.tellg();
+
+		//Пропускаем таблицу частот и встаём на текст
+		int header_size = sizeof(int) + dict_size * (sizeof(char) + sizeof(int));
+		in.seekg(header_size, ios::beg);
+
+		//Проводим декодирование
+		char c;
+		ptr = root;
+		while (in.get(c)) {
+			int bits = 8;
+			if (in.tellg() == file_size - 1) {
+				bits = last_bits;
 			}
-			else {
-				ptr = ptr->left;
+			else if (in.tellg() >= file_size) {
+				break;
 			}
-			if (ptr->left == nullptr && ptr->right == nullptr) {
-				out.put(ptr->symbol);
-				//ptr = root;
-			}
-			bits++;
-			if (bits == 8) {
-				in.get(c);
-				bits = 0;
+
+			for (int i = 7; i >= 8 - bits; i--) {
+				bool bit = c & (1 << i);
+
+				if (bit) {
+					ptr = ptr->right;
+				}
+				else {
+					ptr = ptr->left;
+				}
+				if (ptr->left == nullptr && ptr->right == nullptr) {
+					out.put(ptr->symbol);
+					ptr = root;
+				}
 			}
 		}
 	}
