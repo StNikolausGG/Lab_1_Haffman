@@ -87,7 +87,6 @@ void encode(char* Infile, char* OutFile) {
 		map<char, int>::iterator i;
 		for (i = Tab.begin(); i != Tab.end(); i++) {
 			out.put(i->first);
-			out.put(' ');
 			out.put(i->second);
 			out.put(' ');
 		}
@@ -128,9 +127,25 @@ void decode(char* Infile, char* Outfile) {
 	in.open(Infile);
 	out.open(Outfile);
 	if (in.is_open() && out.is_open()) {
-		Node* ptr;// = root;
-		int bits = 0;
 		char c;
+		in.get(c);
+		map <char, int> Tab;
+		while (c != '\n') {
+			char temp = c;
+			in.get(c);
+			int rate = c - '0';
+			Tab[c] = rate;
+			in.get(c);
+		}
+		map <char, int>::iterator i;
+		for (i = Tab.begin(); i != Tab.end(); i++) {
+			cout << i->first << " " << i->second << endl;
+		}
+
+		Node* root = BuildTree(Tab);
+		Node* ptr = root;
+		int bits = 0;
+
 		in.get(c);
 		while (!in.eof()) {
 			bool current = c & (1 << (7 - bits));
