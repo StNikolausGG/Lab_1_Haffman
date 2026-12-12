@@ -1,6 +1,5 @@
 #include <iostream>
 #include <fstream>
-#include <string>
 #include <map>
 #include <list>
 #include <vector>
@@ -44,12 +43,27 @@ void BuildTableCode(Node* root);
 Node* BuildTree(map <char, int> Tab);
 
 int main() {
-	char file_in[] = "C:\\Users\\kolya\\Desktop\\test.txt";
-	//char file_in[] = "C:\\Users\\kolya\\Desktop\\war_and_peace.txt";
-	char file_out[] = "C:\\Users\\kolya\\Desktop\\out.bin";
-	char file_res[] = "C:\\Users\\kolya\\Desktop\\result.txt";
-	encode(file_in, file_out);
-	decode(file_out, file_res);
+	file:
+	cout << "Write path to your file: ";
+	char file_in[256];
+	cin >> file_in;
+	cout << "Write path to your result file: ";
+	char file_out[256];
+	cin >> file_out;
+	system("cls");
+	cout << "Your input file: " << file_in << endl;
+	cout << "Your output file: " << file_out << endl;
+	start:
+	cout << "Write mode (1 - encode, 2 - decode, 3 - change file, else - exit): ";
+	int mode = 0;
+	cin >> mode;
+	switch (mode) {
+		case 1: encode(file_in, file_out); break;
+		case 2: decode(file_in, file_out); break;
+		case 3: goto file; break;
+		default: exit(0);
+	}
+	goto start;
 }
 
 void encode(char* Infile, char* OutFile) {
@@ -124,9 +138,11 @@ void encode(char* Infile, char* OutFile) {
 		unsigned char last_bits = (cnt_bit == 0) ? 8 : cnt_bit;
 		out.put(last_bits);
 	}
+	delete[] root;
 	in.close();
 	out.close();
 	//На этом наш out.bin файл готов
+	cout << "The operation was successful!" << endl;
 }
 
 void decode(char* Infile, char* Outfile) {
@@ -194,6 +210,7 @@ void decode(char* Infile, char* Outfile) {
 	}
 	in.close();
 	out.close();
+	cout << "The operation was successful!" << endl;
 }
 
 void BuildTableCode(Node* root) {
