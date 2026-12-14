@@ -251,7 +251,9 @@ Node* BuildTree(map <char, int> Tab) {
 
 	if (nodes.size() == 1) {
 		Node* leaf = nodes.front();
-		Node* parent = new Node(leaf, nullptr);
+		Node* parent = new Node();
+		parent->left = leaf;
+		parent->rate = leaf->rate;
 		return parent;
 	}
 
