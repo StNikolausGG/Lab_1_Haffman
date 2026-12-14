@@ -41,6 +41,7 @@ struct Node_Compare {
 
 void BuildTableCode(Node* root);
 Node* BuildTree(map <char, int> Tab);
+void FreeTree(Node* root);
 
 int main() {
 	cout << "Write path to your file: ";
@@ -247,6 +248,12 @@ Node* BuildTree(map <char, int> Tab) {
 	//Сейчас будем объединять объединять листы, создавая для них узлы согласно 4 лекции предпоследнему слайду:
 	//создаём узел, частота которого является суммой двух узлов с наименьшими частотами и сортируем наш список,
 	//чтобы повторить описанные выше шаги для построения дерева кодов.
+
+	if (nodes.size() == 1) {
+		Node* leaf = nodes.front();
+		Node* parent = new Node(leaf, nullptr);
+		return parent;
+	}
 
 	while (nodes.size() != 1) {
 		nodes.sort(Node_Compare()); //Сортируем по частоте встречаемости
